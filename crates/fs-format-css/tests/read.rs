@@ -174,3 +174,25 @@ fn the_refusal_word_is_a_closed_word_never_a_parser_message() {
         "BadProperty"
     );
 }
+
+#[test]
+fn a_comment_inside_a_value_is_refused() {
+    assert_eq!(
+        read_text(".a { color: red /* why */ }").unwrap_err(),
+        CssProblem::Syntax
+    );
+    assert_eq!(
+        read_text(".a { color: /* why */ red }").unwrap_err(),
+        CssProblem::Syntax
+    );
+}
+
+#[test]
+fn an_escaped_at_keyword_is_refused() {
+    assert_eq!(
+        read_text("@\\6d edia (min-width: 1px) { .a { color: red } }").unwrap_err(),
+        CssProblem::Syntax
+    );
+    assert!(read_text("@media (min-width: 1px) { .a { color: red } }").is_ok());
+    assert!(read_text("@MEDIA (min-width: 1px) { .a { color: red } }").is_ok());
+}

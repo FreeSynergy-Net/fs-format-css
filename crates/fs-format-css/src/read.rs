@@ -124,6 +124,13 @@ fn at_rule<'i>(
     depth: usize,
     limits: &Limits,
 ) -> Result<Rule, Failure<'i>> {
+    // the raw text of the at-keyword must be `@` and the name: an escape (`@\6d edia`) decodes to a name of another length and would cut the prelude wrong
+    let raw_ok = prelude
+        .get(..1 + name.len())
+        .is_some_and(|head| head.starts_with('@') && head[1..].eq_ignore_ascii_case(name));
+    if !raw_ok {
+        return Err(refuse(parser, CssProblem::Syntax));
+    }
     let kind = AtKind::from_name(name).map_err(|p| refuse(parser, p.into()))?;
     if depth >= limits.depth() {
         return Err(refuse(parser, CssProblem::TooDeep));
@@ -162,6 +169,10 @@ fn declarations<'i>(
         }
         let raw = block.slice_from(start);
         let raw = raw.strip_suffix(';').unwrap_or(raw);
+        // a comment inside a value is refused, never kept as raw text and never dropped silently
+        if raw.contains("/*") {
+            return Err(refuse(block, CssProblem::Syntax));
+        }
         let (value, important) = split_important(raw.trim());
         let property = Property::new(&name, limits).map_err(|p| refuse(block, p.into()))?;
         let declaration = Declaration::new(property, value, important, limits)
