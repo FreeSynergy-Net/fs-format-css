@@ -9,7 +9,7 @@ rust-version = "1.95"
 authors = ["FreeSynergy <support@freesynergy.net>"]
 repository = "https://github.com/FreeSynergy-Net/fs-format-css"
 publish = ["freesynergy"]
-version = "0.1.0"
+version = "0.1.1"
 
 [workspace.dependencies]
 # The value of a stylesheet (a registry crate of ours; CI patches it from a git rev until it is indexed).
