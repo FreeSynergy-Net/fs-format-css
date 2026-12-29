@@ -5,17 +5,17 @@
 //! and the at-rules of the closed set; a statement at-rule (`@import`, `@charset`) or an unknown at-rule is refused and never followed; a
 //! `url(...)` stays part of a value as text; a rule inside a declaration block is refused.
 
-use cssparser::{ParseError, ParseErrorKind, Parser, ParserInput, Token};
+use cssparser::{ParseError, ParseErrorKind, Parser, Token};
 use fs_object_stylesheet::{
     AtBody, AtKind, AtRule, Declaration, Limits, Property, Rule, Selector, Stylesheet,
 };
 
 use crate::CssProblem;
 
-type Failure<'i> = ParseError<'i, CssProblem>;
+type Failure = ParseError<CssProblem>;
 
-fn refuse<'i>(parser: &Parser<'i, '_>, why: CssProblem) -> Failure<'i> {
-    parser.new_custom_error::<CssProblem, CssProblem>(why)
+fn refuse(why: CssProblem) -> Failure {
+    ParseError::custom(why)
 }
 
 /// Reads `bytes` as a stylesheet within `limits`.
@@ -28,13 +28,12 @@ pub fn read(bytes: &[u8], limits: &Limits) -> Result<Stylesheet, CssProblem> {
         return Err(CssProblem::TooBig);
     }
     let text = std::str::from_utf8(bytes).map_err(|_| CssProblem::NotUtf8)?;
-    let mut input = ParserInput::new(text);
-    let mut parser = Parser::new(&mut input);
+    let mut parser = Parser::new(text);
     let list = rules(&mut parser, 0, limits).map_err(unwrap)?;
     Ok(Stylesheet::new(list, limits)?)
 }
 
-fn unwrap(failure: Failure<'_>) -> CssProblem {
+fn unwrap(failure: Failure) -> CssProblem {
     match failure.kind {
         ParseErrorKind::Custom(problem) => problem,
         ParseErrorKind::Basic(_) => CssProblem::Syntax,
@@ -48,11 +47,7 @@ enum End {
     Input,
 }
 
-fn rules<'i>(
-    parser: &mut Parser<'i, '_>,
-    depth: usize,
-    limits: &Limits,
-) -> Result<Vec<Rule>, Failure<'i>> {
+fn rules(parser: &mut Parser<'_>, depth: usize, limits: &Limits) -> Result<Vec<Rule>, Failure> {
     let mut list = Vec::new();
     loop {
         parser.skip_whitespace();
@@ -80,14 +75,14 @@ fn rules<'i>(
             }
         };
         match end {
-            End::Input => return Err(refuse(parser, CssProblem::Syntax)),
+            End::Input => return Err(refuse(CssProblem::Syntax)),
             End::Statement => {
                 let why = if at_name.is_some() {
                     CssProblem::AtRuleNotAllowed
                 } else {
                     CssProblem::Syntax
                 };
-                return Err(refuse(parser, why));
+                return Err(refuse(why));
             }
             End::Block => {}
         }
@@ -104,12 +99,8 @@ fn rules<'i>(
     }
 }
 
-fn style_rule<'i>(
-    parser: &mut Parser<'i, '_>,
-    prelude: &str,
-    limits: &Limits,
-) -> Result<Rule, Failure<'i>> {
-    let selector = Selector::new(prelude, limits).map_err(|p| refuse(parser, p.into()))?;
+fn style_rule(parser: &mut Parser<'_>, prelude: &str, limits: &Limits) -> Result<Rule, Failure> {
+    let selector = Selector::new(prelude, limits).map_err(|p| refuse(p.into()))?;
     let declarations = parser.parse_nested_block(|block| declarations(block, limits))?;
     Ok(Rule::Style {
         selector,
@@ -117,23 +108,23 @@ fn style_rule<'i>(
     })
 }
 
-fn at_rule<'i>(
-    parser: &mut Parser<'i, '_>,
+fn at_rule(
+    parser: &mut Parser<'_>,
     name: &str,
     prelude: &str,
     depth: usize,
     limits: &Limits,
-) -> Result<Rule, Failure<'i>> {
+) -> Result<Rule, Failure> {
     // the raw text of the at-keyword must be `@` and the name: an escape (`@\6d edia`) decodes to a name of another length and would cut the prelude wrong
     let raw_ok = prelude
         .get(..1 + name.len())
         .is_some_and(|head| head.starts_with('@') && head[1..].eq_ignore_ascii_case(name));
     if !raw_ok {
-        return Err(refuse(parser, CssProblem::Syntax));
+        return Err(refuse(CssProblem::Syntax));
     }
-    let kind = AtKind::from_name(name).map_err(|p| refuse(parser, p.into()))?;
+    let kind = AtKind::from_name(name).map_err(|p| refuse(p.into()))?;
     if depth >= limits.depth() {
-        return Err(refuse(parser, CssProblem::TooDeep));
+        return Err(refuse(CssProblem::TooDeep));
     }
     let after_name = prelude.get(1 + name.len()..).unwrap_or("").trim();
     let body = if matches!(kind, AtKind::FontFace | AtKind::Property) {
@@ -141,14 +132,11 @@ fn at_rule<'i>(
     } else {
         AtBody::Rules(parser.parse_nested_block(|block| rules(block, depth + 1, limits))?)
     };
-    let at = AtRule::new(kind, after_name, body, limits).map_err(|p| refuse(parser, p.into()))?;
+    let at = AtRule::new(kind, after_name, body, limits).map_err(|p| refuse(p.into()))?;
     Ok(Rule::At(at))
 }
 
-fn declarations<'i>(
-    block: &mut Parser<'i, '_>,
-    limits: &Limits,
-) -> Result<Vec<Declaration>, Failure<'i>> {
+fn declarations(block: &mut Parser<'_>, limits: &Limits) -> Result<Vec<Declaration>, Failure> {
     let mut list = Vec::new();
     loop {
         block.skip_whitespace();
@@ -158,7 +146,7 @@ fn declarations<'i>(
         let name = match block.next()? {
             Token::Ident(name) => name.to_string(),
             Token::Semicolon => continue,
-            _ => return Err(refuse(block, CssProblem::Syntax)),
+            _ => return Err(refuse(CssProblem::Syntax)),
         };
         block.expect_colon()?;
         let start = block.position();
@@ -171,12 +159,12 @@ fn declarations<'i>(
         let raw = raw.strip_suffix(';').unwrap_or(raw);
         // a comment inside a value is refused, never kept as raw text and never dropped silently
         if raw.contains("/*") {
-            return Err(refuse(block, CssProblem::Syntax));
+            return Err(refuse(CssProblem::Syntax));
         }
         let (value, important) = split_important(raw.trim());
-        let property = Property::new(&name, limits).map_err(|p| refuse(block, p.into()))?;
-        let declaration = Declaration::new(property, value, important, limits)
-            .map_err(|p| refuse(block, p.into()))?;
+        let property = Property::new(&name, limits).map_err(|p| refuse(p.into()))?;
+        let declaration =
+            Declaration::new(property, value, important, limits).map_err(|p| refuse(p.into()))?;
         list.push(declaration);
     }
 }
