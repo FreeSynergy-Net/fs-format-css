@@ -8,6 +8,7 @@ What is left to complete THIS repo (English; public). The package reads CSS into
 - [ ] The CI patch (`.fs/ci-patch.toml`) names a git rev of the value crate until it is indexed; the landing head has no patch and a lock from the index.
 - [ ] Security rows from the security pair: hostile CSS (deep nesting, huge selectors and values, `url()`, `@import`, non-UTF-8); a fuzz or corpus row for the tokenizer wrapper.
 - [ ] A refusal carries no position yet (line and column of the first refused rule): add if the theme editor needs it, as a closed field, never a parser message.
+- [ ] Consumers of a `url(...)` in a value (the theme operator, an engine) refuse a remote scheme and a file scheme: this package only keeps the text and never fetches it; the refusal is the consumer's row.
 - [ ] Release: the first tag after the value crate is indexed; no tag before.
 
 ## Rules this repo keeps

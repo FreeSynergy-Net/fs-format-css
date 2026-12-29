@@ -196,3 +196,23 @@ fn an_escaped_at_keyword_is_refused() {
     assert!(read_text("@media (min-width: 1px) { .a { color: red } }").is_ok());
     assert!(read_text("@MEDIA (min-width: 1px) { .a { color: red } }").is_ok());
 }
+
+#[test]
+fn a_comment_inside_a_selector_is_refused() {
+    assert_eq!(
+        read_text(".a /* why */ .b { color: red }").unwrap_err(),
+        CssProblem::Sheet(StylesheetProblem::SelectorCharacter)
+    );
+}
+
+#[test]
+fn deeply_nested_brackets_in_a_value_are_bounded_by_the_value_ceiling() {
+    let value = format!(
+        ".a {{ width: {}1px{} }}",
+        "calc(".repeat(2000),
+        ")".repeat(2000)
+    );
+    assert!(read_text(&value).is_err());
+    let shallow = ".a { width: calc((1px + 2px) * (3 + (4 - 1))) }";
+    assert!(read_text(shallow).is_ok());
+}
