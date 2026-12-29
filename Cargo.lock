@@ -57,7 +57,8 @@ dependencies = [
 [[package]]
 name = "fs-object-stylesheet"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-object-stylesheet?rev=a8e2fab3fa539db0d60d837e8278783588c4d5f6#a8e2fab3fa539db0d60d837e8278783588c4d5f6"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+checksum = "8905bdc90d2508c65e8fcf54e456da151ea85c3f7604c0dad426e9f45af68f48"
 
 [[package]]
 name = "itoa"

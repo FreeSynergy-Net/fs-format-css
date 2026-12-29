@@ -1,6 +1,0 @@
-# CI patch by sha (tool step for a branch; NEVER on a landing head).
-[registries.freesynergy]
-index = "https://github.com/FreeSynergy-Net/fs-crates"
-
-[patch.freesynergy]
-fs-object-stylesheet = { git = "https://github.com/FreeSynergy-Net/fs-object-stylesheet", rev = "a8e2fab3fa539db0d60d837e8278783588c4d5f6" }
