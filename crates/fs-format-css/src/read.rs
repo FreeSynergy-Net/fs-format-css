@@ -29,13 +29,13 @@ pub fn read(bytes: &[u8], limits: &Limits) -> Result<Stylesheet, CssProblem> {
     }
     let text = std::str::from_utf8(bytes).map_err(|_| CssProblem::NotUtf8)?;
     let mut parser = Parser::new(text);
-    let list = rules(&mut parser, 0, limits).map_err(unwrap)?;
+    let list = rules(&mut parser, 0, limits).map_err(|failure| unwrap(&failure))?;
     Ok(Stylesheet::new(list, limits)?)
 }
 
-fn unwrap(failure: Failure) -> CssProblem {
-    match failure.kind {
-        ParseErrorKind::Custom(problem) => problem,
+fn unwrap(failure: &Failure) -> CssProblem {
+    match &failure.kind {
+        ParseErrorKind::Custom(problem) => *problem,
         ParseErrorKind::Basic(_) => CssProblem::Syntax,
     }
 }

@@ -3,6 +3,8 @@
 //! Pattern: Template – one fixed layout (a rule per block, a declaration per line, two spaces per level, no comment), so the same stylesheet
 //! always gives the same bytes and `read(write(x)) == x`.
 
+use std::fmt::Write as _;
+
 use fs_object_stylesheet::{AtBody, Declaration, Rule, Stylesheet};
 
 /// The CSS bytes of `sheet`.
@@ -14,29 +16,28 @@ pub fn write(sheet: &Stylesheet) -> Vec<u8> {
 }
 
 fn rules(out: &mut String, list: &[Rule], level: usize) {
+    let pad = "  ".repeat(level);
     for rule in list {
-        let pad = "  ".repeat(level);
         match rule {
             Rule::Style {
                 selector,
                 declarations,
             } => {
-                out.push_str(&format!("{pad}{} {{\n", selector.as_str()));
+                let _ = writeln!(out, "{pad}{} {{", selector.as_str());
                 declaration_lines(out, declarations, level + 1);
-                out.push_str(&format!("{pad}}}\n"));
+                let _ = writeln!(out, "{pad}}}");
             }
             Rule::At(at) => {
-                let prelude = if at.prelude().is_empty() {
-                    String::new()
-                } else {
-                    format!(" {}", at.prelude())
-                };
-                out.push_str(&format!("{pad}@{}{prelude} {{\n", at.kind().name()));
+                let _ = write!(out, "{pad}@{}", at.kind().name());
+                if !at.prelude().is_empty() {
+                    let _ = write!(out, " {}", at.prelude());
+                }
+                out.push_str(" {\n");
                 match at.body() {
                     AtBody::Declarations(list) => declaration_lines(out, list, level + 1),
                     AtBody::Rules(inner) => rules(out, inner, level + 1),
                 }
-                out.push_str(&format!("{pad}}}\n"));
+                let _ = writeln!(out, "{pad}}}");
             }
         }
     }
@@ -50,10 +51,11 @@ fn declaration_lines(out: &mut String, list: &[Declaration], level: usize) {
         } else {
             ""
         };
-        out.push_str(&format!(
-            "{pad}{}: {}{important};\n",
+        let _ = writeln!(
+            out,
+            "{pad}{}: {}{important};",
             declaration.property().as_str(),
             declaration.value()
-        ));
+        );
     }
 }
