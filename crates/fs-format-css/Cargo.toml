@@ -1,0 +1,20 @@
+[package]
+name = "fs-format-css"
+description = "The CSS format of FreeSynergy: CSS text in, a checked stylesheet value out, and back as deterministic text; hostile input is bounded and nothing is fetched"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+
+[dependencies]
+fs-object-stylesheet.workspace = true
+
+# Foreign code, used unchanged: the tokenizer behind `read`.
+cssparser.workspace = true
+
+[lints]
+workspace = true
