@@ -49,8 +49,8 @@ fn a_comment_before_a_rule_is_not_part_of_its_selector() {
 
 #[test]
 fn an_empty_text_and_a_comment_only_text_are_empty_sheets() {
-    assert!(read_text("").unwrap().rules().is_empty());
-    assert!(read_text("/* nothing */").unwrap().rules().is_empty());
+    assert_eq!(read_text("").unwrap().rules(), &[] as &[Rule]);
+    assert_eq!(read_text("/* nothing */").unwrap().rules(), &[] as &[Rule]);
 }
 
 #[test]
